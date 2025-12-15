@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Climb It!</title>
+<style>
+body {
+margin: 0;
+overflow: hidden;
+background: #222;
+}
+canvas {
+display: block;
+background: linear-gradient(to top, #444, #222);
+}
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let player = {
+x: canvas.width / 2,
+y: canvas.height - 100,
+radius: 30,
+vx: 0,
+vy: 0,
+armLength: 80,
+angle: 0,
+color: "#FFD700"
+};
+
+let gravity = 0.5;
+let friction = 0.98;
+let isDragging = false;
+let mouse = { x: 0, y: 0 };
+
+let platforms = [
+{ x: 100, y: canvas.height - 50, w: 200, h: 20 },
+{ x: 400, y: canvas.height - 150, w: 150, h: 20 },
+{ x: 700, y: canvas.height - 250, w: 100, h: 20 },
+{ x: 300, y: canvas.height - 350, w: 180, h: 20 },
+{ x: 600, y: canvas.height - 500, w: 120, h: 20 },
+{ x: 200, y: canvas.height - 650, w: 160, h: 20 }
+];
+
+canvas.addEventListener("mousedown", (e) => {
+isDragging = true;
+mouse.x = e.clientX;
+mouse.y = e.clientY;
+});
+
+canvas.addEventListener("mouseup", () => {
+isDragging = false;
+});
+
+canvas.addEventListener("mousemove", (e) => {
+if (isDragging) {
+let dx = e.clientX - player.x;
+let dy = e.clientY - player.y;
+player.angle = Math.atan2(dy, dx);
+player.vx -= Math.cos(player.angle) * 2;
+player.vy -= Math.sin(player.angle) * 2;
+}
+});
+
+function drawPlayer() {
+// Arm
+ctx.beginPath();
+ctx.moveTo(player.x, player.y);
+ctx.lineTo(
+player.x + Math.cos(player.angle) * player.armLength,
+player.y + Math.sin(player.angle) * player.armLength
+);
+ctx.strokeStyle = "#fff";
+ctx.lineWidth = 6;
+ctx.stroke();
+
+// Body
+ctx.beginPath();
+ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+ctx.fillStyle = player.color;
+ctx.fill();
+}
+
+function drawPlatforms() {
+ctx.fillStyle = "#888";
+platforms.forEach(p => {
+ctx.fillRect(p.x, p.y, p.w, p.h);
+});
+}
+
+function updatePlayer() {
+player.vy += gravity;
+player.vx *= friction;
+player.vy *= friction;
+player.x += player.vx;
+player.y += player.vy;
+
+// Collision with platforms
+platforms.forEach(p => {
+if (
+player.x > p.x &&
+player.x < p.x + p.w &&
+player.y + player.radius > p.y &&
+player.y + player.radius < p.y + p.h
+) {
+player.vy = 0;
+player.y = p.y - player.radius;
+}
+});
+
+// Boundaries
+if (player.x < player.radius) player.x = player.radius;
+if (player.x > canvas.width - player.radius) player.x = canvas.width - player.radius;
+if (player.y > canvas.height - player.radius) {
+player.y = canvas.height - player.radius;
+player.vy = 0;
+}
+}
+
+function gameLoop() {
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+drawPlatforms();
+updatePlayer();
+drawPlayer();
+requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+</body>
+</html>
